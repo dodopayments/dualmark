@@ -27,6 +27,8 @@ jobs:
 
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
 
       - name: Build all packages
         run: bun run build

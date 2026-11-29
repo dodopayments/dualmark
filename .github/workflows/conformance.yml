@@ -23,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Build astro-blog example
         run: bun run --filter dualmark-example-astro-blog build
@@ -41,6 +43,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Test sanity-astro example
         run: bun run --filter dualmark-example-sanity-astro test
@@ -62,6 +66,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Build astro-cloudflare-full
         run: bun run --filter dualmark-example-astro-cloudflare-full build
@@ -80,6 +86,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Run nextjs-app-router under next dev
         working-directory: examples/nextjs-app-router
@@ -96,6 +104,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Run vercel-edge-full under next dev
         working-directory: examples/vercel-edge-full
@@ -112,6 +122,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Build sveltekit-blog example
         run: bun run --filter dualmark-example-sveltekit-blog build
@@ -130,6 +142,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Setup Deno
         uses: denoland/setup-deno@v2
@@ -145,6 +159,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Build dualmark-docs (the website itself)
         run: bun run --filter dualmark-docs build
@@ -180,6 +196,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Build dualmark-docs (the website itself)
         run: bun run --filter dualmark-docs build
@@ -214,6 +232,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - name: Setup Fastly CLI
         uses: fastly/compute-actions/setup@v3
       - run: bunx turbo run build --filter='@dualmark/*'

@@ -33,6 +33,8 @@ jobs:
 
       - name: Setup
         uses: ./.github/actions/setup
+        with:
+          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
 
       - name: Open / update Version Packages PR
         uses: changesets/action@v1
