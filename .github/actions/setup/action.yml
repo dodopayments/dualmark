@@ -2,6 +2,11 @@ name: Setup bun + Node + install
 description: Install bun 1.3.5 and Node 22 with bun-cached dependencies for the Dualmark monorepo.
 
 inputs:
+  safe-chain-enabled:
+    description: >-
+      Kill switch for the safe-chain step. Composite actions cannot read the vars
+      context, so callers pass the org variable SAFE_CHAIN_ENABLED here. Defaults to on.
+    default: "true"
   install:
     description: Whether to run `bun install --frozen-lockfile`
     required: false
@@ -22,6 +27,11 @@ runs:
       with:
         node-version: 22
         registry-url: ${{ inputs.registry-url }}
+
+    - name: Block malicious packages (safe-chain)
+      uses: dodopayments/safe-chain-action@40f16a735d6ecc13992f0d2fde6e56a4da5e54e8 # v1.0.0
+      with:
+        enabled: ${{ inputs.safe-chain-enabled }}
 
     - if: inputs.install == 'true'
       shell: bash
