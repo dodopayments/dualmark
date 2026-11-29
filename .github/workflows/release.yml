@@ -45,7 +45,7 @@ jobs:
       - name: Setup
         uses: ./.github/actions/setup
         with:
-          safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
+          safe-chain-enabled: "false" # release path: safe-chain stays off
           registry-url: https://registry.npmjs.org
 
       # npm Trusted Publishing (OIDC) requires npm >= 11.5.1, but Node 22
