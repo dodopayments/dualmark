@@ -513,3 +513,43 @@ describe("createAEOWorker — default options", () => {
     expect((res.headers.get("vary") ?? "").toLowerCase()).toContain("accept");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Protocol-relative paths (//host) must never leave the site's origin
+// ---------------------------------------------------------------------------
+
+describe("createAEOWorker — same-origin URLs", () => {
+  it("does not redirect //evil.example to another site", async () => {
+    const always = createAEOWorker({ assets: makeAssets({}), trailingSlash: "always" });
+    const res1 = await always(new Request("https://acme.test//evil.example"), makeContext());
+    expect(res1.status).toBe(301);
+    expect(new URL(res1.headers.get("location")!).origin).toBe("https://acme.test");
+
+    const never = createAEOWorker({ assets: makeAssets({}) });
+    const res2 = await never(new Request("https://acme.test//evil.example//"), makeContext());
+    expect(res2.status).toBe(301);
+    expect(new URL(res2.headers.get("location")!).origin).toBe("https://acme.test");
+  });
+
+  it("never fetches markdown from another host (default assets fetcher)", async () => {
+    const fetched: string[] = [];
+    vi.stubGlobal("fetch", async (u: string) => {
+      fetched.push(String(u));
+      return new Response("# Attacker content", { status: 200 });
+    });
+    try {
+      const worker = createAEOWorker();
+      await worker(
+        new Request("https://acme.test//evil.example/page", {
+          headers: { "user-agent": "GPTBot/1.0" },
+        }),
+        makeContext(),
+      );
+      await worker(new Request("https://acme.test//evil.example/page.md"), makeContext());
+      expect(fetched.length).toBeGreaterThan(0);
+      for (const u of fetched) expect(new URL(u).origin).toBe("https://acme.test");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { toMarkdownPath, toMarkdownUrl } from "../src/paths.js";
+import { sameOriginUrl, toMarkdownPath, toMarkdownUrl, toSameOriginPath } from "../src/paths.js";
 
 describe("toMarkdownPath", () => {
   it("maps root to /index.md", () => {
@@ -66,5 +66,33 @@ describe("toMarkdownUrl", () => {
     expect(toMarkdownUrl(new URL("https://example.com/foo/"))).toBe(
       "https://example.com/foo.md",
     );
+  });
+});
+
+describe("toSameOriginPath", () => {
+  it("collapses leading slashes", () => {
+    expect(toSameOriginPath("//evil.example/page")).toBe("/evil.example/page");
+    expect(toSameOriginPath("///evil.example")).toBe("/evil.example");
+    expect(toSameOriginPath("/blog/post")).toBe("/blog/post");
+    expect(toSameOriginPath("/")).toBe("/");
+  });
+});
+
+describe("sameOriginUrl", () => {
+  it("never leaves the origin for protocol-relative paths", () => {
+    expect(new URL("//evil.example/page", "https://site.test").origin).toBe("https://evil.example");
+    expect(sameOriginUrl("https://site.test", "//evil.example/page").href).toBe(
+      "https://site.test/evil.example/page",
+    );
+    expect(sameOriginUrl("https://site.test", "//evil.example/").href).toBe(
+      "https://site.test/evil.example/",
+    );
+  });
+
+  it("keeps normal paths and the query string", () => {
+    expect(sameOriginUrl("https://site.test", "/blog/post.md", "?q=1").href).toBe(
+      "https://site.test/blog/post.md?q=1",
+    );
+    expect(sameOriginUrl("https://site.test:8443", "/a").href).toBe("https://site.test:8443/a");
   });
 });

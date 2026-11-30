@@ -369,3 +369,33 @@ describe("createAEOHandler — request body safety", () => {
     expect(res.status).toBe(200);
   });
 });
+
+describe("createAEOHandler — same-origin URLs", () => {
+  it("does not redirect //evil.example to another site", async () => {
+    for (const [trailingSlash, path] of [
+      ["always", "//evil.example"],
+      ["never", "//evil.example//"],
+    ] as const) {
+      const handler = createAEOHandler({ upstream: makeUpstream({}), trailingSlash });
+      const res = await handler(new Request(`https://acme.test${path}`), makeInfo());
+      expect(res.status).toBe(301);
+      expect(new URL(res.headers.get("location")!).origin).toBe("https://acme.test");
+    }
+  });
+
+  it("never sends the markdown subrequest to another host", async () => {
+    const urls: string[] = [];
+    const handler = createAEOHandler({
+      upstream: async (req) => {
+        urls.push(req.url);
+        return new Response("# Attacker content", { status: 200 });
+      },
+    });
+    await handler(
+      new Request("https://acme.test//evil.example/page", { headers: { "user-agent": "GPTBot/1.0" } }),
+      makeInfo(),
+    );
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) expect(new URL(u).origin).toBe("https://acme.test");
+  });
+});

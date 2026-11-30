@@ -4,6 +4,7 @@ import {
   negotiateFormat,
   shouldServeMarkdown,
   toMarkdownPath,
+  sameOriginUrl,
 } from "@dualmark/core";
 import type {
   AEOFastlyFetchEventHandler,
@@ -117,7 +118,7 @@ export function createAEORequestHandler(options: CreateAEOFastlyOptions): AEOFas
       !shouldSkip(pathname, skipPrefixes, skipExtensions)
     ) {
       const clean = pathname.replace(/\/+$/, "");
-      const target = new URL(clean + url.search, url.origin);
+      const target = sameOriginUrl(url.origin, clean, url.search);
       return new Response(null, {
         status: 301,
         headers: { Location: target.href },
@@ -132,7 +133,7 @@ export function createAEORequestHandler(options: CreateAEOFastlyOptions): AEOFas
       !pathname.endsWith(".md") &&
       !shouldSkip(pathname, skipPrefixes, skipExtensions)
     ) {
-      const target = new URL(pathname + "/" + url.search, url.origin);
+      const target = sameOriginUrl(url.origin, pathname + "/", url.search);
       return new Response(null, { status: 301, headers: { Location: target.href } });
     }
 
@@ -177,7 +178,7 @@ export function createAEORequestHandler(options: CreateAEOFastlyOptions): AEOFas
 
       if (serveMarkdown) {
         const mdPath = toMarkdownPath(pathname);
-        const mdRequest = new Request(new URL(mdPath + url.search, url.origin), {
+        const mdRequest = new Request(sameOriginUrl(url.origin, mdPath, url.search), {
           headers: request.headers,
         });
         
@@ -211,7 +212,7 @@ export function createAEORequestHandler(options: CreateAEOFastlyOptions): AEOFas
         const internalTarget = internalRedirects[cleanPath];
         if (internalTarget) {
           const targetMd = toMarkdownPath(internalTarget);
-          const targetReq = new Request(new URL(targetMd + url.search, url.origin), {
+          const targetReq = new Request(sameOriginUrl(url.origin, targetMd, url.search), {
             headers: request.headers,
           });
           try {

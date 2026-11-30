@@ -4,6 +4,7 @@ import {
   negotiateFormat,
   shouldServeMarkdown,
   toMarkdownPath,
+  toSameOriginPath,
 } from "@dualmark/core";
 import { resolveConfig } from "./config-validation.js";
 import type { DualmarkSvelteKitConfig, ResolvedDualmarkSvelteKitConfig } from "./types.js";
@@ -51,7 +52,8 @@ function notAcceptable(): Response {
 
 async function fetchMarkdownTwin(event: EventLike, pathname: string): Promise<Response> {
   const mdPath = toMarkdownPath(pathname);
-  return event.fetch(mdPath, {
+  // A "//host" path would make event.fetch load another site.
+  return event.fetch(toSameOriginPath(mdPath), {
     headers: event.request.headers,
   });
 }

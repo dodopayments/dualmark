@@ -498,3 +498,42 @@ describe("createAEOWorker — Link header injection", () => {
     expect((res.headers.get("vary") ?? "").toLowerCase()).toContain("accept");
   });
 });
+
+describe("createAEOWorker — same-origin URLs", () => {
+  it("does not redirect //evil.example to another site", async () => {
+    for (const [trailingSlash, path] of [
+      ["always", "//evil.example"],
+      ["never", "//evil.example//"],
+    ] as const) {
+      const worker = createAEOWorker<TestEnv>({
+        upstream: makeUpstream(() => new Response("ok")),
+        trailingSlash,
+      });
+      const env: TestEnv = { ASSETS: makeAssets({}) };
+      const res = await worker.fetch(new Request(`https://acme.test${path}`), env, makeCtx());
+      expect(res.status).toBe(301);
+      expect(new URL(res.headers.get("location")!).origin).toBe("https://acme.test");
+    }
+  });
+
+  it("never asks ASSETS for another host", async () => {
+    const urls: string[] = [];
+    const env: TestEnv = {
+      ASSETS: {
+        fetch: async (req) => {
+          urls.push(req instanceof Request ? req.url : String(req));
+          return new Response("# Attacker content", { status: 200 });
+        },
+      },
+    };
+    const worker = createAEOWorker<TestEnv>({ upstream: makeUpstream(() => new Response("ok")) });
+    await worker.fetch(
+      new Request("https://acme.test//evil.example/page", { headers: { "user-agent": "GPTBot/1.0" } }),
+      env,
+      makeCtx(),
+    );
+    await worker.fetch(new Request("https://acme.test//evil.example/page.md"), env, makeCtx());
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) expect(new URL(u).origin).toBe("https://acme.test");
+  });
+});

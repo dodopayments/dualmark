@@ -4,6 +4,7 @@ import {
   negotiateFormat,
   shouldServeMarkdown,
   toMarkdownPath,
+  sameOriginUrl,
 } from "@dualmark/core";
 import type {
   AEODenoHandler,
@@ -113,7 +114,7 @@ export function createAEOHandler(options: CreateAEOHandlerOptions): AEODenoHandl
       !shouldSkip(pathname, skipPrefixes, skipExtensions)
     ) {
       const clean = pathname.replace(/\/+$/, "");
-      const target = new URL(clean + url.search, url.origin);
+      const target = sameOriginUrl(url.origin, clean, url.search);
       return new Response(null, {
         status: 301,
         headers: { Location: target.href },
@@ -127,7 +128,7 @@ export function createAEOHandler(options: CreateAEOHandlerOptions): AEODenoHandl
       !pathname.endsWith(".md") &&
       !shouldSkip(pathname, skipPrefixes, skipExtensions)
     ) {
-      const target = new URL(pathname + "/" + url.search, url.origin);
+      const target = sameOriginUrl(url.origin, pathname + "/", url.search);
       return new Response(null, { status: 301, headers: { Location: target.href } });
     }
 
@@ -176,7 +177,7 @@ export function createAEOHandler(options: CreateAEOHandlerOptions): AEODenoHandl
         // by `isSafeMethod` above, so the original request is GET/HEAD and has no body to
         // preserve. Avoiding the full request copy also prevents stream-consumption issues
         // if a refactor ever lets a body-bearing method reach this point.
-        const mdRequest = new Request(new URL(mdPath + url.search, url.origin), {
+        const mdRequest = new Request(sameOriginUrl(url.origin, mdPath, url.search), {
           headers: request.headers,
         });
         let assetResponse: Response | null = null;
@@ -209,7 +210,7 @@ export function createAEOHandler(options: CreateAEOHandlerOptions): AEODenoHandl
         const internalTarget = internalRedirects[cleanPath];
         if (internalTarget) {
           const targetMd = toMarkdownPath(internalTarget);
-          const targetReq = new Request(new URL(targetMd + url.search, url.origin), {
+          const targetReq = new Request(sameOriginUrl(url.origin, targetMd, url.search), {
             headers: request.headers,
           });
           try {

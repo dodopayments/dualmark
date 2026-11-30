@@ -4,6 +4,7 @@ import {
   negotiateFormat,
   shouldServeMarkdown,
   toMarkdownPath,
+  sameOriginUrl,
 } from "@dualmark/core";
 import type {
   AIRequestInfo,
@@ -87,7 +88,7 @@ async function fetchMd(
   subrequestHeader?: RequestInit
 ): Promise<Response | null> {
   try {
-    const res = await assets.fetch(new URL(mdPathname, origin), subrequestHeader);
+    const res = await assets.fetch(sameOriginUrl(origin, mdPathname), subrequestHeader);
     return res.ok ? res : null;
   } catch {
     return null;
@@ -134,7 +135,7 @@ export function createAEOWorker(
       !shouldSkip(pathname, skipPrefixes, skipExtensions)
     ) {
       const clean = pathname.replace(/\/+$/, "");
-      const target = new URL(clean + url.search, url.origin);
+      const target = sameOriginUrl(url.origin, clean, url.search);
       return new Response(null, {
         status: 301,
         headers: { Location: target.href },
@@ -147,7 +148,7 @@ export function createAEOWorker(
       !pathname.endsWith(".md") &&
       !shouldSkip(pathname, skipPrefixes, skipExtensions)
     ) {
-      const target = new URL(pathname + "/" + url.search, url.origin);
+      const target = sameOriginUrl(url.origin, pathname + "/", url.search);
       return new Response(null, { status: 301, headers: { Location: target.href } });
     }
 

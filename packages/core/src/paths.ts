@@ -40,3 +40,30 @@ export function toMarkdownUrl(input: string | URL): string {
   u.pathname = toMarkdownPath(u.pathname);
   return u.toString();
 }
+
+/**
+ * Collapse leading slashes so a request path can never be read as a
+ * protocol-relative URL.
+ *
+ *   "//evil.example/page" → "/evil.example/page"
+ *   "/blog/post"          → "/blog/post"
+ */
+export function toSameOriginPath(pathname: string): string {
+  return "/" + pathname.replace(/^\/+/, "");
+}
+
+/**
+ * Build a URL on `origin` from a request-derived path (and optional query).
+ *
+ * `new URL(pathname, origin)` is unsafe for request paths: a path such as
+ * `//evil.example/page` is protocol-relative, so the result points at
+ * `https://evil.example/page` and the origin is ignored. Adapters used it to
+ * build redirect targets (open redirect) and to fetch markdown twins (the site
+ * fetched and served another host's content). This keeps the host fixed.
+ */
+export function sameOriginUrl(origin: string, pathname: string, search = ""): URL {
+  const url = new URL(origin);
+  url.pathname = toSameOriginPath(pathname);
+  url.search = search;
+  return url;
+}
