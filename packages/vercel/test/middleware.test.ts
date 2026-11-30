@@ -567,3 +567,35 @@ describe("createAEOMiddleware — subrequest detection", () => {
     expect(upstream).not.toHaveBeenCalled();
   });
 });
+
+describe("createAEOMiddleware — same-origin URLs", () => {
+  const upstream = makeUpstream(() => new Response("html", { headers: { "Content-Type": "text/html" } }));
+
+  it("does not redirect //evil.example to another site", async () => {
+    for (const [trailingSlash, path] of [
+      ["always", "//evil.example"],
+      ["never", "//evil.example//"],
+    ] as const) {
+      const middleware = createAEOMiddleware({ upstream, fetchAsset: makeAssets({}), trailingSlash });
+      const res = await middleware(new Request(`https://acme.test${path}`), makeCtx());
+      expect(res.status).toBe(301);
+      expect(new URL(res.headers.get("location")!).origin).toBe("https://acme.test");
+    }
+  });
+
+  it("never asks fetchAsset for another host", async () => {
+    const urls: string[] = [];
+    const fetchAsset: AssetFetcher = async (u) => {
+      urls.push(String(u));
+      return new Response("# Attacker content", { status: 200 });
+    };
+    const middleware = createAEOMiddleware({ upstream, fetchAsset });
+    await middleware(
+      new Request("https://acme.test//evil.example/page", { headers: { "user-agent": "GPTBot/1.0" } }),
+      makeCtx(),
+    );
+    await middleware(new Request("https://acme.test//evil.example/page.md"), makeCtx());
+    expect(urls.length).toBeGreaterThan(0);
+    for (const u of urls) expect(new URL(u).origin).toBe("https://acme.test");
+  });
+});

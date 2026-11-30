@@ -1,4 +1,4 @@
-import { detectAIBot, estimateTokens, negotiateFormat, shouldServeMarkdown, toMarkdownPath } from "@dualmark/core";
+import { detectAIBot, estimateTokens, negotiateFormat, shouldServeMarkdown, toMarkdownPath, sameOriginUrl } from "@dualmark/core";
 import type { AIRequestInfo, MissInfo } from "./types.js";
 import type { CreateAEOMiddlewareOptions, VercelEdgeContext } from "./types.js";
 
@@ -138,7 +138,7 @@ export function createAEOMiddleware(
       !shouldSkip(pathname, skipPrefixes, skipExtensions)
     ) {
       const clean = pathname.replace(/\/+$/, "");
-      const target = new URL(clean + url.search, url.origin);
+      const target = sameOriginUrl(url.origin, clean, url.search);
       return new Response(null, {
         status: 301,
         headers: { Location: target.href },
@@ -151,7 +151,7 @@ export function createAEOMiddleware(
       !pathname.endsWith(".md") &&
       !shouldSkip(pathname, skipPrefixes, skipExtensions)
     ) {
-      const target = new URL(pathname + "/" + url.search, url.origin);
+      const target = sameOriginUrl(url.origin, pathname + "/", url.search);
       return new Response(null, { status: 301, headers: { Location: target.href } });
     }
 
@@ -162,7 +162,7 @@ export function createAEOMiddleware(
     if (pathname.endsWith(".md") && !shouldSkip(pathname, skipPrefixes, skipExtensions)) {
       let assetResponse: Response | null = null;
       try {
-        assetResponse = await options.fetchAsset(new URL(pathname, url.origin), subrequestInit);
+        assetResponse = await options.fetchAsset(sameOriginUrl(url.origin, pathname), subrequestInit);
       } catch {
         assetResponse = null;
       }
@@ -196,7 +196,7 @@ export function createAEOMiddleware(
 
       if (serveMarkdown) {
         const mdPath = toMarkdownPath(pathname);
-        const assetUrl = new URL(mdPath, url.origin);
+        const assetUrl = sameOriginUrl(url.origin, mdPath);
         let assetResponse: Response | null = null;
         try {
           assetResponse = await options.fetchAsset(assetUrl, subrequestInit);
@@ -230,7 +230,7 @@ export function createAEOMiddleware(
           const targetMd = toMarkdownPath(internalTarget);
           try {
             const targetResp = await options.fetchAsset(
-              new URL(targetMd, url.origin),
+              sameOriginUrl(url.origin, targetMd),
               subrequestInit,
             );
             if (targetResp.ok) {

@@ -29,7 +29,7 @@ export {
   type MarkdownResponseOptions,
 } from "./markdown.js";
 
-export { toMarkdownPath, toMarkdownUrl } from "./paths.js";
+export { toMarkdownPath, toMarkdownUrl, toSameOriginPath, sameOriginUrl } from "./paths.js";
 
 export {
   AI_BOTS,

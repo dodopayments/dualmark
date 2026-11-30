@@ -368,4 +368,31 @@ describe("Fastly Adapter", () => {
       expect(waitUntilPromise).toBeDefined(); // wait until was used
     });
   });
+
+  describe("same-origin URLs", () => {
+    it("does not redirect //evil.example to another site", async () => {
+      for (const [trailingSlash, path] of [
+        ["always", "//evil.example"],
+        ["never", "//evil.example//"],
+      ] as const) {
+        const handler = createAEORequestHandler({ backend: "default_backend", trailingSlash });
+        const res = await handler(new Request(`https://acme.test${path}`));
+        expect(res.status).toBe(301);
+        expect(new URL(res.headers.get("location")!).origin).toBe("https://acme.test");
+      }
+    });
+
+    it("never sends the markdown subrequest to another host", async () => {
+      const handler = createAEORequestHandler({ backend: "default_backend" });
+      await handler(
+        new Request("https://acme.test//evil.example/page", { headers: { "user-agent": "GPTBot/1.0" } }),
+      );
+      const calls = vi.mocked(fetch).mock.calls;
+      expect(calls.length).toBeGreaterThan(0);
+      for (const [req] of calls) {
+        const u = typeof req === "string" ? req : (req as Request).url;
+        expect(new URL(u).origin).toBe("https://acme.test");
+      }
+    });
+  });
 });

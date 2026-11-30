@@ -4,6 +4,7 @@ import {
   negotiateFormat,
   shouldServeMarkdown,
   toMarkdownPath,
+  sameOriginUrl,
 } from "@dualmark/core";
 import type {
   AIRequestInfo,
@@ -123,7 +124,7 @@ export function createAEOWorker<Env extends MinimalEnv = MinimalEnv>(
         !shouldSkip(pathname, skipPrefixes, skipExtensions)
       ) {
         const clean = pathname.replace(/\/+$/, "");
-        const target = new URL(clean + url.search, url.origin);
+        const target = sameOriginUrl(url.origin, clean, url.search);
         return new Response(null, {
           status: 301,
           headers: { Location: target.href },
@@ -136,14 +137,14 @@ export function createAEOWorker<Env extends MinimalEnv = MinimalEnv>(
         !pathname.endsWith(".md") &&
         !shouldSkip(pathname, skipPrefixes, skipExtensions)
       ) {
-        const target = new URL(pathname + "/" + url.search, url.origin);
+        const target = sameOriginUrl(url.origin, pathname + "/", url.search);
         return new Response(null, { status: 301, headers: { Location: target.href } });
       }
 
       if (pathname.endsWith(".md") && !shouldSkip(pathname, skipPrefixes, skipExtensions)) {
         let assetResponse: Response | null = null;
         try {
-          assetResponse = await env.ASSETS.fetch(new URL(pathname, url.origin));
+          assetResponse = await env.ASSETS.fetch(sameOriginUrl(url.origin, pathname));
         } catch {
           assetResponse = null;
         }
@@ -180,7 +181,7 @@ export function createAEOWorker<Env extends MinimalEnv = MinimalEnv>(
 
         if (serveMarkdown) {
           const mdPath = toMarkdownPath(pathname);
-          const assetUrl = new URL(mdPath, url.origin);
+          const assetUrl = sameOriginUrl(url.origin, mdPath);
           let assetResponse: Response | null = null;
           try {
             assetResponse = await env.ASSETS.fetch(assetUrl);
@@ -213,7 +214,7 @@ export function createAEOWorker<Env extends MinimalEnv = MinimalEnv>(
           if (internalTarget) {
             const targetMd = toMarkdownPath(internalTarget);
             try {
-              const targetResp = await env.ASSETS.fetch(new URL(targetMd, url.origin));
+              const targetResp = await env.ASSETS.fetch(sameOriginUrl(url.origin, targetMd));
               if (targetResp.ok) {
                 const body = await targetResp.text();
                 const tokens = estimateTokens(body, { tokenizer });

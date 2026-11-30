@@ -202,4 +202,14 @@ describe("createDualmarkHandle", () => {
     expect(order).toEqual(["first-pre", "second-pre", "resolve", "second-post", "first-post"]);
     expect(response.headers.get("link")).toContain("/posts/hello.md");
   });
+
+  it("fetches the markdown twin on the same site for a //host path", async () => {
+    const fetch = vi.fn(async () => new Response("# Markdown"));
+    await handleRequest(
+      makeEvent("https://example.com//evil.example/page", { accept: "text/markdown" }, fetch),
+      async () => new Response("<html></html>"),
+      resolveConfig({ siteUrl: "https://example.com" }),
+    );
+    expect(fetch).toHaveBeenCalledWith("/evil.example/page.md", expect.any(Object));
+  });
 });
