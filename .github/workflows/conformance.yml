@@ -21,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -41,7 +41,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -64,7 +64,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -84,7 +84,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -102,7 +102,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -120,7 +120,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -140,7 +140,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -157,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -194,7 +194,7 @@ jobs:
       contents: read # checkout only
       actions: read # the action lists prior aeo-report artifacts via the API
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
@@ -230,12 +230,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
         with:
           safe-chain-enabled: ${{ vars.SAFE_CHAIN_ENABLED != 'false' }}
       - name: Setup Fastly CLI
-        uses: fastly/compute-actions/setup@v3
+        uses: fastly/compute-actions/setup@v14
       - run: bunx turbo run build --filter='@dualmark/*'
       - name: Build fastly-compute example
         run: bun run --filter fastly-compute-example build
