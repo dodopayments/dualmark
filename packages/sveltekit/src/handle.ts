@@ -62,6 +62,7 @@ export async function handleRequest(
   resolved: ResolvedDualmarkSvelteKitConfig,
 ): Promise<Response> {
   const { pathname } = event.url;
+  let missingTwin = false;
 
   if (!shouldSkip(pathname, resolved.middleware.skipPaths, event.request.method, resolved.appDir)) {
     const userAgent = event.request.headers.get("user-agent") ?? "";
@@ -70,7 +71,13 @@ export async function handleRequest(
     const format = negotiateFormat(accept);
 
     if (shouldServeMarkdown(accept, bot.isBot)) {
-      return fetchMarkdownTwin(event, pathname);
+      const twin = await fetchMarkdownTwin(event, pathname);
+      if (twin.status !== 404 || negotiateFormat(accept, ["html"]) !== "html") {
+        return twin;
+      }
+      // The canonical page may exist even when its markdown twin does not.
+      // Fall back only when HTML is acceptable, and don't advertise a dead link.
+      missingTwin = true;
     }
 
     if (format === null && accept) {
@@ -84,17 +91,22 @@ export async function handleRequest(
   const contentType = response.headers.get("content-type") ?? "";
   if (!contentType.toLowerCase().includes("text/html")) return response;
 
-  if (resolved.middleware.injectLinkHeader) {
+  if (resolved.middleware.injectLinkHeader && !missingTwin) {
     return injectMarkdownAlternateLink(response, pathname, toMarkdownPath(pathname));
   }
 
-  // Even with the Link header disabled, a negotiable HTML page MUST advertise
-  // Vary: Accept so a shared cache does not serve it to a markdown client.
+  // Keep Vary: Accept even without a Link header so a shared cache does not
+  // serve this HTML response to a markdown-only client.
   const headers = new Headers(response.headers);
   const vary = headers.get("Vary");
   if (!vary) {
     headers.set("Vary", "Accept");
-  } else if (!vary.split(",").map((s) => s.trim().toLowerCase()).includes("accept")) {
+  } else if (
+    !vary
+      .split(",")
+      .map((s) => s.trim().toLowerCase())
+      .includes("accept")
+  ) {
     headers.set("Vary", `${vary}, Accept`);
   }
   return new Response(response.body, {

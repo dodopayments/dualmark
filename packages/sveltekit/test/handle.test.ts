@@ -49,11 +49,67 @@ describe("handleRequest", () => {
     expect(fetch).toHaveBeenCalledWith("/posts/hello.md", expect.any(Object));
   });
 
+  it.each([undefined, "text/markdown, text/html;q=0.5"])(
+    "falls back to the HTML page when the bot's markdown twin is missing (%j)",
+    async (accept) => {
+      const fetch = vi.fn(async () => new Response("Not Found", { status: 404 }));
+      const resolve = vi.fn(
+        async () =>
+          new Response("<html>About</html>", {
+            headers: {
+              "Content-Type": "text/html",
+              Vary: "Cookie",
+              Link: "</style.css>; rel=preload",
+            },
+          }),
+      );
+      const response = await handleRequest(
+        makeEvent(
+          "https://example.com/about",
+          { "user-agent": "GPTBot/1.0", ...(accept ? { accept } : {}) },
+          fetch,
+        ),
+        resolve,
+        resolved,
+      );
+
+      expect(fetch).toHaveBeenCalledWith("/about.md", expect.any(Object));
+      expect(resolve).toHaveBeenCalledOnce();
+      expect(response.status).toBe(200);
+      expect(await response.text()).toBe("<html>About</html>");
+      expect(response.headers.get("vary")).toBe("Cookie, Accept");
+      expect(response.headers.get("link")).toBe("</style.css>; rel=preload");
+    },
+  );
+
+  it("preserves the twin's 404 when the client only accepts markdown", async () => {
+    const fetch = vi.fn(async () => new Response("Not Found", { status: 404 }));
+    const resolve = vi.fn(async () => new Response("<html></html>"));
+    const response = await handleRequest(
+      makeEvent("https://example.com/about", { accept: "text/markdown" }, fetch),
+      resolve,
+      resolved,
+    );
+    expect(response.status).toBe(404);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it.each([403, 500])("does not hide a markdown twin's %i response", async (status) => {
+    const fetch = vi.fn(async () => new Response("Error", { status }));
+    const resolve = vi.fn(async () => new Response("<html></html>"));
+    const response = await handleRequest(
+      makeEvent("https://example.com/about", { "user-agent": "GPTBot/1.0" }, fetch),
+      resolve,
+      resolved,
+    );
+    expect(response.status).toBe(status);
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
   it("keeps a bot UA on HTML when it explicitly requests text/html (spec §5)", async () => {
     const fetch = vi.fn(async () => new Response("# Bot Markdown"));
     const resolve = vi.fn(
-      async () =>
-        new Response("<html></html>", { headers: { "Content-Type": "text/html" } }),
+      async () => new Response("<html></html>", { headers: { "Content-Type": "text/html" } }),
     );
     const response = await handleRequest(
       makeEvent(
@@ -146,8 +202,7 @@ describe("handleRequest", () => {
         "user-agent": "Mozilla/5.0 Chrome/130",
         accept: "text/html,*/*;q=0.8",
       }),
-      async () =>
-        new Response("<html></html>", { headers: { "Content-Type": "text/html" } }),
+      async () => new Response("<html></html>", { headers: { "Content-Type": "text/html" } }),
       r,
     );
 
