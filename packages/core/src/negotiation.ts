@@ -4,6 +4,10 @@ export interface ParsedMediaType {
   quality: number;
 }
 
+function specificity(pref: ParsedMediaType): number {
+  return (pref.type === "*" ? 0 : 1) + (pref.subtype === "*" ? 0 : 1);
+}
+
 export function parseAcceptHeader(header: string): ParsedMediaType[] {
   if (!header) return [];
   return header
@@ -26,21 +30,18 @@ export function parseAcceptHeader(header: string): ParsedMediaType[] {
     })
     .sort((a, b) => {
       if (b.quality !== a.quality) return b.quality - a.quality;
-      const specA = (a.type === "*" ? 0 : 1) + (a.subtype === "*" ? 0 : 1);
-      const specB = (b.type === "*" ? 0 : 1) + (b.subtype === "*" ? 0 : 1);
-      return specB - specA;
+      return specificity(b) - specificity(a);
     });
 }
 
-export function mediaTypeMatches(
-  pref: ParsedMediaType,
-  type: string,
-  subtype: string,
-): boolean {
-  if (pref.quality === 0) return false;
-  if (pref.type !== "*" && pref.type !== type) return false;
-  if (pref.subtype !== "*" && pref.subtype !== subtype) return false;
-  return true;
+function matchesRange(pref: ParsedMediaType, type: string, subtype: string): boolean {
+  return (
+    (pref.type === "*" || pref.type === type) && (pref.subtype === "*" || pref.subtype === subtype)
+  );
+}
+
+export function mediaTypeMatches(pref: ParsedMediaType, type: string, subtype: string): boolean {
+  return pref.quality !== 0 && matchesRange(pref, type, subtype);
 }
 
 const FORMAT_REGISTRY = new Map<string, ReadonlyArray<readonly [string, string]>>([
@@ -71,59 +72,37 @@ export function negotiateFormat<T extends string = "html" | "markdown">(
   accept: string,
   available?: ReadonlyArray<T>,
 ): T | null {
-  const formats = (available ?? (DEFAULT_AVAILABLE as ReadonlyArray<unknown> as ReadonlyArray<T>));
+  const formats = available ?? (DEFAULT_AVAILABLE as ReadonlyArray<unknown> as ReadonlyArray<T>);
   if (formats.length === 0) return null;
 
   const prefs = parseAcceptHeader(accept);
   if (prefs.length === 0) return formats[0] ?? null;
 
-  const formatQ = new Map<T, number>();
-  for (const fmt of formats) formatQ.set(fmt, -1);
-
-  for (const pref of prefs) {
-    for (const fmt of formats) {
-      if ((formatQ.get(fmt) ?? -1) >= 0) continue;
-      const mediaTypes = FORMAT_REGISTRY.get(fmt);
-      if (!mediaTypes) continue;
-      for (const [type, subtype] of mediaTypes) {
-        if (mediaTypeMatches(pref, type, subtype)) {
-          formatQ.set(fmt, pref.quality);
-          break;
-        }
-      }
-    }
-  }
-
+  let best: T | null = null;
+  let bestQuality = 0;
   for (const fmt of formats) {
-    if ((formatQ.get(fmt) ?? -1) >= 0) continue;
     const mediaTypes = FORMAT_REGISTRY.get(fmt);
     if (!mediaTypes) continue;
-    const primaryType = mediaTypes[0]?.[0];
+
+    // Preferences are quality-sorted. Only a more specific range can
+    // override the first match, even when it excludes the format (q=0).
+    let rank = -1;
+    let quality = 0;
     for (const pref of prefs) {
-      if (
-        pref.type === "*" ||
-        (primaryType !== undefined && pref.type === primaryType && pref.subtype === "*")
-      ) {
-        formatQ.set(fmt, pref.quality);
-        break;
-      }
+      const current = specificity(pref);
+      if (current <= rank) continue;
+      if (!mediaTypes.some(([type, subtype]) => matchesRange(pref, type, subtype))) continue;
+      rank = current;
+      quality = pref.quality;
+      if (rank === 2) break;
+    }
+
+    if (quality > bestQuality) {
+      best = fmt;
+      bestQuality = quality;
     }
   }
-
-  let best: { fmt: T; q: number; idx: number } | null = null;
-  formats.forEach((fmt, idx) => {
-    const q = formatQ.get(fmt) ?? -1;
-    if (q <= 0) return;
-    if (
-      best === null ||
-      q > best.q ||
-      (q === best.q && idx < best.idx)
-    ) {
-      best = { fmt, q, idx };
-    }
-  });
-
-  return best === null ? null : (best as { fmt: T; q: number; idx: number }).fmt;
+  return best;
 }
 
 /**

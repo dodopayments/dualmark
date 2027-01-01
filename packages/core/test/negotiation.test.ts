@@ -174,6 +174,21 @@ describe("negotiateFormat — q-value preference", () => {
 });
 
 describe("negotiateFormat — wildcards", () => {
+  it("keeps an explicit HTML exclusion even with a wildcard", () => {
+    expect(negotiateFormat("text/html;q=0, */*;q=0.8")).toBe("markdown");
+  });
+  it("returns null when both formats are explicitly excluded despite a wildcard", () => {
+    expect(negotiateFormat("*/*, text/html;q=0, text/markdown;q=0")).toBeNull();
+  });
+  it("uses the exact quality before comparing formats", () => {
+    expect(negotiateFormat("text/*, text/html;q=0.1")).toBe("markdown");
+  });
+  it("prefers a type wildcard over a global wildcard for both text formats", () => {
+    expect(negotiateFormat("*/*, text/*;q=0")).toBeNull();
+  });
+  it("allows an exact match to override a type exclusion", () => {
+    expect(negotiateFormat("*/*, text/*;q=0, text/markdown;q=0.2")).toBe("markdown");
+  });
   it("returns html for */*", () => {
     expect(negotiateFormat("*/*")).toBe("html");
   });
@@ -299,6 +314,10 @@ describe("parseAcceptHeader — property tests", () => {
 });
 
 describe("shouldServeMarkdown", () => {
+  it("respects a bot's explicit markdown exclusion despite a wildcard", () => {
+    expect(shouldServeMarkdown("*/*, text/markdown;q=0", true)).toBe(false);
+  });
+
   it("serves markdown when Accept explicitly negotiates markdown (any UA)", () => {
     expect(shouldServeMarkdown("text/markdown", false)).toBe(true);
     expect(shouldServeMarkdown("text/markdown", true)).toBe(true);
